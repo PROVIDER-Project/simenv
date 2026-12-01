@@ -198,8 +198,12 @@ See [playback rules](playback.md#connections-and-workshop-results).
 
 Route weights remain fixed rather than reallocating exports dynamically around
 a congested port. There is no port queue, waiting-time model or carried
-backlog. Sea lanes delay arrivals by `transit_steps` (order mode, #86). Capacity impairment, utilization and
-realized throughput loss must be interpreted separately. Historical runs cannot
+backlog. Sea lanes delay arrivals by `transit_steps` (order mode, #86). Each buyer
+sees what is on its way to it through a source as `incoming` on that source's
+record: a lane's cargo at sea, passed on by ports and split between buyers by
+their orders like `spare`. Buyers do not use it when ordering yet (#88).
+Capacity impairment, utilization and realized throughput loss must be
+interpreted separately. Historical runs cannot
 gain measurements they never recorded: execute a new run for local port data;
 re-exporting does not backfill it or regenerate the committed default demo.
 
@@ -209,6 +213,10 @@ re-exporting does not backfill it or regenerate the committed default demo.
   endogenous consumer demand or market clearing. Quotes are not transaction prices.
 - No port queue or waiting time. Sea lanes delay arrivals by `transit_steps`,
   but within a tick the DAG still propagates material through several stages.
+- The warm-up runs on the take rules and ignores processor capacity. A processor
+  cap below its warm-up baseline starts the run out of balance; with sea transit
+  the excess takes `transit_steps` ticks to clear and the processor stops
+  ordering meanwhile (pinned by the xfail test in `tests/test_spare_forwarding.py`).
 - A conversion ratio below one leaves coproduct/waste outside the modeled
   output. Soy-oil revenue and nutritional feed conversion are not modeled.
 - Current graph sharing restrictions prevent some double counting but are not a
