@@ -335,19 +335,27 @@ class SupplyChainModel(Model):
         return link[3] if link else None
 
     def spare_for(self, source, buyer) -> float:
-        """The part of `source`'s spare this tick that falls to `buyer`, split by what
-        each buyer ordered from it, equally when nobody ordered."""
-        spare = getattr(source, "_spare", 0.0)
-        if spare <= 0:
+        """The part of `source`'s spare this tick that falls to `buyer`."""
+        return self._share_for(getattr(source, "_spare", 0.0), source, buyer)
+
+    def incoming_for(self, source, buyer) -> float:
+        """The part of what is on its way through `source` this tick that falls to
+        `buyer`."""
+        return self._share_for(getattr(source, "_incoming", 0.0), source, buyer)
+
+    def _share_for(self, amount, source, buyer) -> float:
+        """Split `amount` by what each buyer ordered from `source`, equally when
+        nobody ordered."""
+        if amount <= 0:
             return 0.0
         orders = [(other, quantity) for other, quantity in self.orders_for(source) or []
                   if other.active]
         total = sum(quantity for _, quantity in orders)
         if total > 0:
             ordered = sum(quantity for other, quantity in orders if other is buyer)
-            return spare * ordered / total
+            return amount * ordered / total
         buyers = {id(other) for other, _ in orders}
-        return spare / len(buyers) if id(buyer) in buyers else 0.0
+        return amount / len(buyers) if id(buyer) in buyers else 0.0
 
     def place_order(
         self, buyer, source, quantity: float, product: str | None = None,
