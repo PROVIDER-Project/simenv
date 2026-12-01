@@ -20,6 +20,9 @@ def capped_mill(tmp_path, monkeypatch):
 
 
 def test_brazil_spare_is_split_between_its_two_routes_by_orders(tmp_path, monkeypatch):
+    # Transit 0: this test checks the split; with sea transit the capped mill
+    # stops ordering (warm-up baseline above its cap, see the xfail test below).
+    monkeypatch.setitem(topology._SEA_TRANSPORT["attrs"], "transit_steps", 0)
     model = capped_mill(tmp_path, monkeypatch)
     for _ in model.run_stepwise():
         brazil = model.brazil_wholesaler.agents[0]
@@ -62,3 +65,13 @@ def test_rotterdam_shifts_a_short_route_to_a_lane_whose_wholesaler_holds_stock(m
     assert rotterdam.last_orders[lane.key] > rotterdam.baseline_orders[lane.key]
     assert received[3:5] == pytest.approx([250., 250.])
     assert min(received[5:]) > 250.
+
+
+@pytest.mark.xfail(strict=True, reason=(
+    "warm-up baseline ignores the mill's cap (300 > 250); with sea transit the "
+    "excess takes 17+ ticks to clear and the mill stops ordering"))
+def test_a_capped_mill_keeps_ordering_with_sea_transit(tmp_path, monkeypatch):
+    model = capped_mill(tmp_path, monkeypatch)
+    mill = model.eu_oil_mills.agents[0]
+    ordered = [mill.orders_placed for _ in model.run_stepwise()]
+    assert min(ordered) > 0
