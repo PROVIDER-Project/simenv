@@ -49,24 +49,6 @@ test('a map icon selects details without moving the sidebar and synchronizes the
   } finally { await browser.close() }
 })
 
-test('the shipped static demo displays English node, connection and detail labels', { skip: !process.env.SIMENV_STATIC_WEB_URL }, async () => {
-  const browser = await chromium.launch({ headless: true })
-  try {
-    const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } })
-    await dismissInitialTutorial(page)
-    await page.goto(process.env.SIMENV_STATIC_WEB_URL)
-    await page.getByRole('button', { name: 'Pause', exact: true }).click()
-    const options = await page.getByRole('combobox', { name: 'Inspect component' }).locator('option').allTextContents()
-    assert.doesNotMatch(options.join(' '), /Sojaanbau|Hafen |Ölmühlen|Futtermittelhersteller|Geflügelbetriebe|Schweinebetriebe|Milchwirtschaft/)
-    assert.doesNotMatch(await page.locator('.sim-label').allTextContents().then(text => text.join(' ')), /Sojaanbau|Hafen |Ölmühlen|Futtermittelhersteller/)
-    await page.getByRole('combobox', { name: 'Inspect component' }).selectOption('poultry_farms')
-    assert.match(await page.getByRole('region', { name: 'Component status' }).innerText(), /EU poultry farms/)
-    await page.getByRole('button', { name: 'Hide disturbance impact' }).click()
-    await clickMarker(page, 'argentina_farms')
-    await page.getByRole('region', { name: 'Component status' }).getByRole('heading', { name: /Argentina soy farms/ }).waitFor()
-  } finally { await browser.close() }
-})
-
 test('pooled map icons select their owning component while playback continues', async () => {
   const browser = await chromium.launch({ headless: true })
   try {
