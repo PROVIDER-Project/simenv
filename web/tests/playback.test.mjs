@@ -1,13 +1,12 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { build } from 'esbuild'
-import { readFile } from 'node:fs/promises'
+import { readFile, readdir } from 'node:fs/promises'
 
-await build({ entryPoints: ['src/playback/buffer.ts', 'src/playback/frame.ts', 'src/playback/reference.ts', 'src/playback/referenceLoader.ts', 'src/data/httpPlaybackSource.ts', 'src/data/staticPlaybackSource.ts', 'src/data/presentation.ts', 'src/data/gazetteer.ts', 'src/data/staticJsonSource.ts'], outdir: '.test-build', bundle: true, platform: 'node', format: 'esm' })
+await build({ entryPoints: ['src/playback/buffer.ts', 'src/playback/frame.ts', 'src/playback/reference.ts', 'src/playback/referenceLoader.ts', 'src/data/httpPlaybackSource.ts', 'src/data/presentation.ts', 'src/data/gazetteer.ts', 'src/data/staticJsonSource.ts'], outdir: '.test-build', bundle: true, platform: 'node', format: 'esm' })
 const { createPlaybackBuffer } = await import('../.test-build/playback/buffer.js')
 const { projectFrame } = await import('../.test-build/playback/frame.js')
 const { parseFramePage, createHttpPlaybackSource } = await import('../.test-build/data/httpPlaybackSource.js')
-const { createStaticPlaybackSource } = await import('../.test-build/data/staticPlaybackSource.js')
 const { referenceCompatibility } = await import('../.test-build/playback/reference.js')
 const { createReferenceLoader } = await import('../.test-build/playback/referenceLoader.js')
 const { presentScene, entityDisplayName } = await import('../.test-build/data/presentation.js')
@@ -137,24 +136,32 @@ const seaConnection = (source, target, id = `${source}->${target}`) => ({ ...con
 const displayFixture = () => ({ nodes: [component('a', 'wholesaler'), component('port', 'land_transport', false), component('x', 'land_transport', false)],
   edges: [connection('a', 'port'), seaConnection('port', 'x')] })
 
-test('shipped presentation preserves all ports, edges, labels and marker geometry', async () => {
-  const bundle = JSON.parse(await readFile(new URL('../public/bundle.json', import.meta.url), 'utf8'))
-  const raw = { run_id: 'demo', scenario_id: 1, nodes: bundle.nodes, edges: bundle.edges }
+const shippedNode = (id, role, label, recorded = true) => ({ ...component(id, role, recorded), label })
+const shippedFixture = () => ({
+  nodes: [shippedNode('brazil_farms', 'producer', 'Sojaanbau Brasilien'),
+    shippedNode('santos_port', 'land_transport', 'Hafen Santos', false),
+    shippedNode('paranagua_port', 'land_transport', 'Hafen Paranaguá', false),
+    shippedNode('rotterdam_port', 'land_transport', 'Hafen Rotterdam', false),
+    shippedNode('hamburg_port', 'land_transport', 'Hafen Hamburg', false)],
+  edges: [connection('brazil_farms', 'santos_port'), connection('brazil_farms', 'paranagua_port'),
+    seaConnection('santos_port', 'rotterdam_port'), seaConnection('paranagua_port', 'hamburg_port')] })
+
+test('shipped presentation preserves all ports, edges, labels and marker geometry', () => {
+  const raw = { run_id: 'r', scenario_id: 1, ...shippedFixture() }
   const original = structuredClone(raw)
   function freeze(value) { if (value && typeof value === 'object') { Object.values(value).forEach(freeze); Object.freeze(value) } }
   freeze(raw)
   const display = presentScene(raw)
-  assert.equal(raw.nodes.length, 16)
-  assert.equal(raw.edges.length, 16)
-  assert.equal(display.nodes.length, 16)
-  assert.equal(display.edges.length, 16)
+  assert.equal(raw.nodes.length, 5)
+  assert.equal(raw.edges.length, 4)
+  assert.equal(display.nodes.length, 5)
+  assert.equal(display.edges.length, 4)
   assert.deepEqual(raw, original)
   assert.deepEqual(display.nodes.map(node => node.id), raw.nodes.map(node => node.id))
   assert.deepEqual(display.edges, raw.edges)
   const placed = resolveScene(display.nodes, display.edges)
-  assert.equal(placed.markers.length, 16)
-  assert.equal(placed.edges.length, 16)
-  for (const id of ['santos_port', 'paranagua_port', 'rotterdam_port', 'hamburg_port']) assert.equal(display.nodes.find(node => node.id === id).hasRecordedData, false)
+  assert.equal(placed.markers.length, 5)
+  assert.equal(placed.edges.length, 4)
   const ocean = placed.edges.find(edge => edge.id === 'santos_port->rotterdam_port')
   assert.equal(ocean.label, 'Port of Santos → Port of Rotterdam')
   assert.deepEqual([ocean.startLat, ocean.startLng, ocean.endLat, ocean.endLng], [-24, -46.3, 51.95, 4.14])
@@ -257,19 +264,15 @@ test('historical ports and missing local agents never borrow wholesaler, target,
   assert.match(referenceCompatibility(currentScene, historical), /structure/)
 })
 
-test('HTTP and static consumers retain transport measurements through local-source projection', async t => {
+test('HTTP consumers retain transport measurements through local-source projection', async t => {
   const localScene = { ...displayFixture(), run_id: 'r', scenario_id: 1, min_period: 0, max_period: 1, pdl: 'fixture.pdl.yaml', honesty_note: 'Fixture' }
   localScene.nodes[1].hasRecordedData = true
   const reference = { period: 0, agents: [transport()] }
   const current = { period: 1, agents: [transport({ ...transportNormal, effective_capacity: 200, unit_price: 100.123456789012345 })] }
   const page = { run_id: 'r', scenario_id: 1, start: 0, next_start: null, frames: [reference, current] }
-  const bundle = { nodes: localScene.nodes, edges: localScene.edges,
-    meta: { pdl: 'fixture.pdl.yaml', scenario: 'fixture', ticks: 2, generatedAt: 'recorded', honestyNote: 'Fixture' },
-    ticks: page.frames.map(frame => ({ period: frame.period, nodeId: 'port', values: frame.agents[0].values })),
-    env: page.frames.map(frame => ({ period: frame.period, soyPrice: 10, feedPrice: 20, shockScale: 1, droughtSeverity: 0, totalSoySupply: 100, transportUtilisation: .7, currentStep: frame.period })) }
-  const original = structuredClone({ localScene, page, bundle })
-  t.mock.method(globalThis, 'fetch', async url => new Response(JSON.stringify(url === '/bundle.json' ? bundle : url.endsWith('/scene') ? localScene : page)))
-  for (const [source, runId] of [[createHttpPlaybackSource('http://fixture'), 'r'], [createStaticPlaybackSource(), 'demo']]) {
+  const original = structuredClone({ localScene, page })
+  t.mock.method(globalThis, 'fetch', async url => new Response(JSON.stringify(url.endsWith('/scene') ? localScene : page)))
+  for (const [source, runId] of [[createHttpPlaybackSource('http://fixture'), 'r']]) {
     const parsedScene = await source.getScene(runId, 1)
     const parsedPage = await source.getFrames(runId, 1, 0, 2)
     const result = projectFrame(parsedScene, parsedPage.frames[1], parsedPage.frames[0])
@@ -279,7 +282,7 @@ test('HTTP and static consumers retain transport measurements through local-sour
     assert.equal(result.nodes.port.winner.metric.key, 'effective_capacity')
     assert.deepEqual(parsedScene.edges, localScene.edges)
   }
-  assert.deepEqual({ localScene, page, bundle }, original)
+  assert.deepEqual({ localScene, page }, original)
 })
 
 test('wire validation preserves precision and rejects nonfinite and duplicate agent states', () => {
@@ -381,4 +384,15 @@ test('products parse from new scenes, default to null in old ones and reject mal
     [{ ...seaConnection('santos_port', 'rotterdam_port'), product: 'soybean' }])
   assert.equal(resolved.edges[0].product, 'soybean')
   assert.equal(resolved.edges[0].label, 'santos_port → rotterdam_port')
+})
+
+test('the frontend has no static demo path', async () => {
+  const web = new URL('../', import.meta.url)
+  await assert.rejects(readFile(new URL('public/bundle.json', web)), { code: 'ENOENT' })
+  const files = (await readdir(new URL('src/', web), { recursive: true }))
+    .filter(name => /\.tsx?$/.test(name))
+  for (const name of files) {
+    const text = await readFile(new URL(`src/${name.replaceAll('\\', '/')}`, web), 'utf8')
+    assert.doesNotMatch(text, /bundle\.json|'static'/, name)
+  }
 })

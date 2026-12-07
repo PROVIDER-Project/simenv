@@ -1,18 +1,12 @@
 /**
- * staticJsonSource — a `DataSource` backed by an exported `bundle.json`.
+ * parseBundle — structural check for scene payloads from the playback API.
  *
- * This is the Batch-5 swap target: it reads the JSON the Python exporter
- * (`provider_simenv.export_bundle`) writes from a simulation run, and is
- * selected at the composition root (`main.tsx`) without touching any view file.
- *
- * The fetched payload is untrusted input, so it crosses a structural check
- * (`parseBundle`) before any view sees it, rather than being cast blindly.
+ * Scenes arrive in the shape the Python exporter (`provider_simenv.export_bundle`)
+ * produces. The payload is untrusted input, so it crosses this check before any
+ * view sees it, rather than being cast blindly.
  */
 
-import type { DataSource } from './source'
 import type { Bundle, Edge, EntityPlacement, EnvState, Node, Tick } from './types'
-
-const BUNDLE_URL = '/bundle.json'
 
 function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null
@@ -139,14 +133,4 @@ export function parseBundle(input: unknown): Bundle {
     ticks,
     env,
   }
-}
-
-export const staticJsonSource: DataSource = {
-  name: 'bundle.json',
-  async getBundle(): Promise<Bundle> {
-    const response = await fetch(BUNDLE_URL)
-    if (!response.ok) throw new Error(`bundle request failed with HTTP ${response.status}`)
-    const input: unknown = await response.json()
-    return parseBundle(input)
-  },
 }

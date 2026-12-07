@@ -1,7 +1,7 @@
 /**
  * Frozen value objects for the world-map view (Issue #23).
  *
- * These types are the contract between the data layer (a `DataSource`) and every
+ * These types are the contract between the data layer (the playback source) and every
  * view. They are shaped by the F1 schema audit of the Python model — see
  * `web/.planning/forge/PLAN.md` and the audit notes. Key facts baked in here:
  *
@@ -124,7 +124,7 @@ export interface BundleMeta {
 }
 
 /**
- * The complete payload a `DataSource` yields: the map's nodes and edges, plus the
+ * The complete payload the playback source yields: the map's nodes and edges, plus the
  * per-node and environment time-series for the whole run.
  */
 export interface Bundle {

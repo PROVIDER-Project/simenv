@@ -122,7 +122,6 @@ export function createAutomaticReferenceCoordinator(source: PlaybackSource, api:
       let delegate: ReferenceEntry | null = null
       const entry = makeEntry(async publish => {
         if (delegate) { delegate.retry(); return }
-        if (source.mode !== 'recorded') throw new PreparationFailure('inputs', 'Static demo uses its explicitly labeled scenario-start comparison')
         const scene = await source.getScene(runId, scenarioId)
         const page = await source.getFrames(runId, scenarioId, scene.min_period, 100)
         const first = page.frames.find(frame => frame.period === scene.min_period)
