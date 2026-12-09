@@ -14,6 +14,8 @@ Built on [Melodie](https://github.com/ABM4ALL/Melodie) (Python ABM framework).
 
 For contribution workflow and verification requirements, see the
 [repository agent guidelines](AGENTS.md).
+For dependency branches and the environment-migration change inventory, see
+[published source locations](docs/source-locations.md).
 
 ### Recorded-run playback
 
