@@ -16,6 +16,7 @@ __all__ = ["ROLE_LAND_TRANSPORT", "ROLE_SEA_TRANSPORT", "Transport"]
 class Transport(SupplyChainAgent):
     agent_type = TransportProviderAgent
     capacity: float
+    transit_delay: bool
     in_transit: list[dict[str, float]]
 
     @property

@@ -246,7 +246,10 @@ _SEA_TRANSPORT = {
                        "margin_transport": "margin_transport"},
     # Rotterdam-Santos ~17 days (SeaRates 2024). Placeholder for the other
     # crossings (Paranaguá, Argentina, US Gulf) until sourced.
-    "attrs":          {"capacity": SEA_CAPACITY, "transit_steps": 17},
+    # transit_delay opts in to the agents' transit pipeline (provider-agents
+    # PR 8); without it transit_steps stays descriptive.
+    "attrs":          {"capacity": SEA_CAPACITY, "transit_steps": 17,
+                       "transit_delay": True},
 }
 
 
