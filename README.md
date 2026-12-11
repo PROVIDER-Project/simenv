@@ -300,17 +300,21 @@ Each invocation writes its output into `data/output/<run-id>/`. The adjacent
 2. Per-tick PostgreSQL writes via `tick_writer.py`. An unreachable database or a failed write
    fails the run; `--no-postgres` runs without the database
 
-### Update the globe frontend after a run
+### Export a run to JSON for offline analysis
+
+The globe frontend needs no export step: it plays recorded runs through the playback
+API. The exporter writes one run to a JSON file for analysis outside the app.
 
 ```bash
 # Export the newest completed run from PostgreSQL
-python -m provider_simenv.export_bundle --scenario 1
+python -m provider_simenv.export_bundle --scenario 1 --output exports/latest.json
 
 # Export one recorded run by id
-python -m provider_simenv.export_bundle --scenario 1 --run 20260913T113537Z-f2b03f8b
+python -m provider_simenv.export_bundle --scenario 1 --run 20260913T113537Z-f2b03f8b \
+  --output exports/20260913T113537Z-f2b03f8b.json
 
 # Export from the run's CSV files instead
-python -m provider_simenv.export_bundle --scenario 1 --source csv
+python -m provider_simenv.export_bundle --scenario 1 --source csv --output exports/latest.json
 ```
 
 The exporter reads PostgreSQL by default. Without `--run` it takes the newest completed run
@@ -321,8 +325,10 @@ a mismatch, including a sidecar that was added or removed since the run. Runs st
 
 `--source csv` reads the run's CSV files instead and resolves runs through
 `data/output/runs.json`; both sources give the same bundle. `--input DIR` reads a CSV
-directory directly and needs `--source csv`. By default the exporter writes
-`web/public/bundle.json`. The frontend does not read it; it uses the playback API.
+directory directly and needs `--source csv`. `--output FILE` sets the target; without it
+the exporter writes `data/output/bundle.json` beside the run output. Do not write it into
+`web/public/`: Vite would copy it into every build, and `npm run test:playback` fails while
+`web/public/bundle.json` exists.
 
 ---
 
@@ -377,7 +383,7 @@ If the PDL has a roster sidecar, mount the directory that contains both files
 ## PostgreSQL Setup
 
 Every run writes its results to PostgreSQL by default, one step at a time, so a run can be
-queried while it is still running. The exporter reads the web bundle from there. To run
+queried while it is still running. The playback API and the offline exporter read it from there. To run
 without a database, pass `--no-postgres`: the run then writes CSV output only, and its bundle
 must be exported with `--source csv`.
 
@@ -462,7 +468,7 @@ from the repository root. This builds the database container, if it's not alread
 | `data/output/runs.json` | Run index containing status and provenance metadata |
 | `data/output/<run-id>/Result_Simulator_*.csv` | Raw per-agent per-step output for one run |
 | PostgreSQL `sim_*` tables and views | The same values for every run, keyed by run id (see PostgreSQL Setup) |
-| `web/public/bundle.json` | Default target of the offline export (`python -m provider_simenv.export_bundle`); not read by the frontend |
+| `data/output/bundle.json` | Default target of the offline export (`python -m provider_simenv.export_bundle`, change it with `--output`); not read by the frontend |
 
 ---
 

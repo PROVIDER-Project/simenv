@@ -14,9 +14,37 @@ simulation API, and play back the recorded result against a disruption-free refe
 |---|---|---|
 | Full stack: frontend, both APIs, PostgreSQL | `docker compose -f compose.playback.yml up --build -d` | http://localhost:8080 |
 | Frontend development (APIs running elsewhere) | `cd web && npm ci && npm run dev` with `VITE_PLAYBACK_API_BASE_URL` set | http://localhost:5173 |
-| Production build | `cd web && npm run build` (runs `tsc -b` first) → `web/dist/` | `npm run preview` |
+| Production build | `cd web && VITE_PLAYBACK_API_BASE_URL=http://localhost:8001 npm run build` (runs `tsc -b` first) → `web/dist/` | `npm run preview` → http://localhost:4173 |
 
 Details on the playback API, buffering and data fidelity: [Database playback](../docs/playback.md).
+
+### Production build and preview
+
+`VITE_PLAYBACK_API_BASE_URL` is compiled into the build. Set it when you run
+`npm run build`; setting it for `npm run preview` changes nothing, because preview only
+serves the finished `web/dist/`. A build made without it shows only the configuration
+message.
+
+```bash
+cd web
+VITE_PLAYBACK_API_BASE_URL=http://localhost:8001 npm run build
+npm run preview
+```
+
+In PowerShell, set the variable first:
+
+```powershell
+cd web
+$env:VITE_PLAYBACK_API_BASE_URL = "http://localhost:8001"
+npm run build
+npm run preview
+```
+
+The preview runs at `http://localhost:4173`, and the playback API must allow that
+origin: start it with `SIMENV_PLAYBACK_ALLOWED_ORIGINS=http://localhost:4173` (several
+origins are comma-separated, e.g. `http://localhost:5173,http://localhost:4173`). The
+Compose stack only allows `http://localhost:8080`. Open the preview under the same host
+name you allowed: `localhost` and `127.0.0.1` are different origins.
 
 ---
 
@@ -57,7 +85,7 @@ root `README.md`. The frontend does not read those files.
 
 | Variable | Default | Used by | Purpose |
 |---|---|---|---|
-| `VITE_PLAYBACK_API_BASE_URL` | – (required) | build / dev | Playback API address, e.g. `http://localhost:8001` |
+| `VITE_PLAYBACK_API_BASE_URL` | – (required) | build / dev | Playback API address, e.g. `http://localhost:8001`. Read when Vite builds or serves dev, not by `npm run preview` |
 | `VITE_SIMENV_API_BASE_URL` | `/api` | build / dev | Browser-visible simulation API prefix |
 | `SIMENV_API_TARGET` | `http://127.0.0.1:8000` | Vite dev/preview proxy | Upstream for `/api`. Set in the shell or `web/.env.local`, restart Vite |
 

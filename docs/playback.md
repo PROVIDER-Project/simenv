@@ -2,7 +2,9 @@
 
 ![Playback interface with the expanded left panel at step 45 of a recorded soy crisis run, during the drought and the Santos congestion](playback-preview.png)
 
-[View or download the full-size screenshot](playback-preview.png).
+[View or download the full-size screenshot](playback-preview.png). To capture it again
+from a recorded run, run `node tests/capture-preview.mjs <run-id>` in `web/` while the
+playback stack is up; the script waits until that run is listed as playable.
 
 ## Start the complete stack
 

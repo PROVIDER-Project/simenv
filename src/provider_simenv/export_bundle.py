@@ -1,9 +1,9 @@
 """
-Export a simulation run into the JSON bundle the web view consumes.
+Export a simulation run to a JSON bundle for offline analysis.
 
 Reads a run either from the PostgreSQL views (``--source postgres``, the default)
 or from the ``Result_Simulator_*.csv`` files it writes to ``data/output/<run-id>/``
-(``--source csv``), and emits a single ``bundle.json`` matching the frontend ``Bundle`` contract
+(``--source csv``), and emits a single ``bundle.json`` in the ``Bundle`` format
 (``web/src/data/types.ts``): nodes, edges, per-node time-series (``ticks``) and the
 environment time-series (``env``). Both sources feed the same aggregation, so the
 same run gives the same bundle.
@@ -17,6 +17,10 @@ Entity placements declared in the PDL or roster are emitted with their entity id
 Entities without coordinates retain the frontend gazetteer fallback. Sea crossings
 are drawn endpoint-to-endpoint rather than routed through sea-transport agents, which
 have no single map location.
+
+The frontend does not read the file; it plays runs through the playback API.
+The default target is ``data/output/bundle.json`` beside the run output, outside
+``web/public`` so a frontend build never ships it.
 
 Usage:
     python -m provider_simenv.export_bundle [--scenario 1] [--source postgres|csv] [--input DIR] [--run ID] [--output FILE]
@@ -523,21 +527,27 @@ def _postgres_bundle(run_id: str | None, scenario: int, pdl: str) -> dict:
         engine.dispose()
 
 
+OUTPUT_ROOT = os.path.join(
+    os.path.dirname(os.path.abspath(__file__)), "data", "output"
+)
+DEFAULT_OUTPUT = os.path.join(OUTPUT_ROOT, "bundle.json")
+
+
 def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
-    here = os.path.dirname(os.path.abspath(__file__))
-    repo_root = os.path.abspath(os.path.join(here, "..", ".."))
-    output_root = os.path.join(here, "data", "output")
+    output_root = OUTPUT_ROOT
 
-    parser = argparse.ArgumentParser(description="Export a run's CSVs to the web bundle.json")
+    parser = argparse.ArgumentParser(
+        description="Export a recorded run to JSON for offline analysis"
+    )
     parser.add_argument("--scenario", type=int, default=1,
                         help="id_scenario to export (0 = baseline, 1 = PDL shock). Default 1.")
     parser.add_argument("--input", type=str, default=None,
                         help="Directory holding Result_Simulator_*.csv.")
     parser.add_argument("--run", type=str, default=None,
                         help="Run id to export. Defaults to the newest completed run.")
-    parser.add_argument("--output", type=str, default=os.path.join(repo_root, "web", "public", "bundle.json"),
-                        help="Path to write bundle.json.")
+    parser.add_argument("--output", type=str, default=DEFAULT_OUTPUT,
+                        help="Path to write the bundle. Default data/output/bundle.json.")
     parser.add_argument("--pdl", type=str, default="s1-soja.pdl.yaml", help="PDL name for metadata.")
     parser.add_argument("--source", choices=("postgres", "csv"), default="postgres",
                         help="Read the run from PostgreSQL or from its CSV files. Default postgres.")
