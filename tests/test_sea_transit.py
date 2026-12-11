@@ -1,7 +1,7 @@
 """A shortage at a Brazilian port reaches Europe after the sea transit time."""
 
 import pytest
-from test_economic_config import SHIPPED, model_for
+from test_economic_config import SHIPPED, configured_pdl, model_for
 
 from provider_simenv.model import SupplyChainModel
 
@@ -86,3 +86,44 @@ def test_a_shift_with_cargo_at_sea_does_not_stack_orders(monkeypatch):
     assert max(shifted) > 0
     assert shifted[-1] == pytest.approx(0.)
     assert extra == pytest.approx(200.)
+
+
+def _shock_on_tick_0(model, farms, ticks):
+    """Halve the Brazil harvest on tick 0 only; what Rotterdam gets per tick."""
+    farm = getattr(model, farms).agents[0]
+    harvest = farm.base_yield
+    lane = getattr(model, LANE).agents[0]
+    arrivals = []
+    for t in range(ticks):
+        farm.base_yield = harvest / 2 if t == 0 else harvest
+        model._do_step(t)
+        arrivals.append(round(lane.quantity_available, 6))
+    return arrivals
+
+
+@pytest.mark.parametrize("steps", [0, 1, 5])
+def test_the_sidecar_sets_a_sea_lanes_transit_time(tmp_path, monkeypatch, steps):
+    monkeypatch.setattr(SupplyChainModel, "_event_registry", None, raising=False)
+    pdl = configured_pdl(tmp_path, {LANE: {"parameters": {"transit_steps": steps}}})
+    model = model_for(pdl, monkeypatch)
+    lane = getattr(model, LANE).agents[0]
+    assert lane.transit_steps == steps
+    assert len(lane.in_transit) == steps
+    assert lane.quantity_in_transit == pytest.approx(70. * steps)
+    arrivals = _shock_on_tick_0(model, "orchards", steps + 2)
+    assert arrivals == [35. if t == steps else 70. for t in range(steps + 2)]
+    if steps == 0:
+        assert lane.in_transit == []
+
+
+def test_transit_steps_on_a_land_lane_do_not_delay(tmp_path, monkeypatch):
+    monkeypatch.setattr(SupplyChainModel, "_event_registry", None, raising=False)
+    pdl = configured_pdl(tmp_path, {
+        "santos_port": {"parameters": {"transit_steps": 3}},
+        LANE: {"parameters": {"transit_steps": 0}},
+    })
+    model = model_for(pdl, monkeypatch)
+    port = model.santos_port.agents[0]
+    assert (port.transit_steps, port.transit_delay, port.in_transit) == (3, False, [])
+    assert _shock_on_tick_0(model, "orchards", 3) == [35., 70., 70.]
+

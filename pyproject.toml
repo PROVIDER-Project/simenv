@@ -7,7 +7,7 @@ requires-python = ">=3.10"
 dependencies = [
     "Melodie>=0.6.0",
     "pyyaml",
-    "provider-agents @ git+https://github.com/PROVIDER-Project/provider-agents.git@12272d9454d32ac6ad8ea4987a9b09236d164f5a",
+    "provider-agents @ git+https://github.com/PROVIDER-Project/provider-agents.git@617e3146d5d5792c8493de4f6dbeb06842da6b69",
 ]
 
 [project.optional-dependencies]
@@ -36,10 +36,6 @@ db = [
 
 [tool.ruff]
 line-length = 78
-
-[tool.uv]
-# Resolve the moving branch again on every sync instead of reusing its lock entry.
-upgrade-package = ["provider-agents"]
 
 [tool.setuptools.packages.find]
 where = ["src"]

@@ -89,8 +89,7 @@ disables operating-cost exposure. Missing `economics` is supported.
 | `throughput_capacity` | processor/feed manufacturer | Input tonnes/step **per agent**; null (default) or finite nonnegative |
 | `conversion_ratio` | processor/feed manufacturer | Output/input tonnes; finite strictly positive |
 | `storage_capacity` | wholesaler | Current same-tick handling cap in tonnes, not persistent inventory |
-| `transit_steps` | land/sea transport | Nonnegative integer; periods a transport holds cargo before passing it on, order mode only. simenv sets 17 on sea lanes, land lanes stay at 0 |
-| `transit_delay` | land/sea transport | Boolean opt-in for the delay above; without it `transit_steps` is descriptive. simenv sets it on sea lanes |
+| `transit_steps` | land/sea transport | Nonnegative integer; on sea lanes, periods the lane holds cargo before passing it on (order mode only). Default 17; set 0 to turn a sea lane's delay off. On land lanes it is recorded but does not delay |
 
 Consumer costs/shares are configurable state but do not create consumer demand
 or a financial ledger. Current consumer behavior is feed sharing and operational
@@ -199,9 +198,10 @@ See [playback rules](playback.md#connections-and-workshop-results).
 
 Route weights remain fixed rather than reallocating exports dynamically around
 a congested port. There is no port queue, waiting-time model or carried
-backlog. Sea lanes delay arrivals by `transit_steps` (order mode, #86); simenv
-opts in with `transit_delay` and fills the opening slots from the unshocked
-warm-up, so a shock on tick 0 reaches buyers only after the transit time. Each buyer
+backlog. Sea lanes delay arrivals by `transit_steps` (order mode, #86). The
+topology turns the agents' delay on for sea lanes only (`transit_delay`, not a
+sidecar parameter) and fills the opening slots from the unshocked warm-up, so
+a shock on tick 0 reaches buyers only after the transit time. Each buyer
 sees what is on its way to it through a source as `incoming` on that source's
 record: a lane's cargo at sea, passed on by ports and split between buyers by
 their orders like `spare`. Buyers do not use it when ordering yet (#88).

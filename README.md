@@ -163,7 +163,7 @@ Melodie>=0.6.0
 pandas
 numpy
 pyyaml
-provider-agents (Git dependency, main branch)
+provider-agents (Git dependency, pinned to a commit)
 ```
 
 **PostgreSQL output (the `db` extra):**
@@ -221,20 +221,20 @@ admission returns keyed upstream updates, which the adapter applies to
 the original source agents in the same simulation step. Agent state
 remains visible to Melodie's collectors through wrapper attributes.
 
-The runtime dependency always targets the agents repository's **main** branch.
-For uv installations, run `uv sync --extra dev` (or select the extras you need).
-The project's `upgrade-package` setting makes every sync fetch current main,
-rather than reuse the historical revision recorded in `uv.lock`. Do not use
-`--frozen` or `--locked` when installing the moving agent dependency.
-For an existing pip environment, refresh the agents explicitly:
+The runtime dependency is pinned to one provider-agents commit in
+`pyproject.toml` and `uv.lock`. simenv needs that revision: older agent
+revisions, including the agents' `main` before it contains the pinned commit,
+lack state that simenv sets and fail during model setup. Install it only
+through simenv's declared dependency. For uv installations, run
+`uv sync --locked --extra dev` (or select the extras you need). For pip, run
+`pip install .` (or `pip install '.[dev]'`) again after the pin changes; do not
+install provider-agents from a branch by hand.
 
-```bash
-pip install --upgrade 'provider-agents @ git+https://github.com/PROVIDER-Project/provider-agents.git@main'
-```
+To move to a newer agent revision, change the commit in `pyproject.toml`,
+run `uv lock` and the tests, and commit both files together.
 
 Git is required; the agents repository is public and needs no GitHub token
-or authentication. Cross-repository changes must merge in provider-agents
-first before a main-only installation can use them.
+or authentication.
 
 To develop against unmerged agent changes, install a local checkout into
 the simulation environment **after** installing/syncing simenv:
@@ -247,9 +247,10 @@ python -m pytest tests/test_agent_adapters.py tests/test_transport_routing.py te
 ```
 
 `pip install --no-deps -e ../provider-agents` is equivalent in an activated
-environment. This override is local: do not change the committed dependency
-to a development branch, commit, or local path. A later `uv sync` can replace
-the override with main; reinstall the local checkout when needed.
+environment. This override is local: do not commit a dependency on a branch
+or local path. A later `uv sync` replaces the override with the pinned commit;
+reinstall the local checkout when needed, and run its tests with the
+environment's Python rather than `uv run`, which syncs first.
 
 ## Running the Simulation
 
