@@ -22,8 +22,16 @@ These instructions apply to all work in this repository.
    style, for example `docs: add repository agent guidelines`.
 6. Push all issue commits to that branch on `origin` (set upstream on the first
    push: `git push -u origin <branch>`).
-7. Open a pull request against `main` with `gh pr create`. Describe the changes,
-   link the issue (`Closes #<number>` when appropriate), and record the exact
+7. Open a pull request against `main` with `gh pr create`. Every PR that resolves
+   an issue **must include `Closes #<number>` in the PR description** so GitHub
+   automatically closes the issue when the PR merges. Include a separate closing
+   reference for every issue resolved by the PR. Merely mentioning an issue in
+   the title, a comment, or the description without a closing keyword is not
+   sufficient. For a PR with no associated issue, explicitly state that in the
+   description rather than inventing an issue reference. After creating or
+   updating the PR, verify that GitHub recognizes the intended issues as closing
+   links in the PR's Development section; correct any missing or incorrect links
+   before handing off the PR. Describe the changes and record the exact
    verification commands and results, including skipped checks and blockers.
    Include the documentation review outcome. For any PR involving UI changes,
    include screenshots in the PR description or a PR comment that document the
@@ -35,6 +43,9 @@ These instructions apply to all work in this repository.
    branch; commit, test, and push them, and update the PR summary as needed.
 
 ## Repository map
+
+For dependency repository/branch locations and the local-change migration
+inventory, read [published source locations](docs/source-locations.md).
 
 - `src/provider_simenv/`: Python simulation engine, HTTP APIs, database storage,
   and export tooling.
