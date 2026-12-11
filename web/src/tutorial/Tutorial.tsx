@@ -8,7 +8,7 @@ function read(key: string) { try { return localStorage.getItem(prefix + key) } c
 function write(key: string, value?: string) { try { if (value) localStorage.setItem(prefix + key, value); else localStorage.removeItem(prefix + key) } catch { /* Storage is optional. */ } }
 type Rect = { x: number; y: number; width: number; height: number }
 
-export default function Tutorial({ children, mode, layoutReady }: { children: (restartNode: ReactNode) => ReactNode; mode: 'static' | 'recorded'; layoutReady: boolean }) {
+export default function Tutorial({ children, layoutReady }: { children: (restartNode: ReactNode) => ReactNode; layoutReady: boolean }) {
   const [{ active, index, entry }, setTour] = useState(() => ({ active: read('completed') !== 'true', index: 0, entry: 0 }))
   const [language, setLanguage] = useState<Language>(() => read('language') === 'de' ? 'de' : 'en')
   const [target, setTarget] = useState<Rect | null>(null)
@@ -164,9 +164,7 @@ export default function Tutorial({ children, mode, layoutReady }: { children: (r
         </div></div>
         <h2 ref={heading} tabIndex={-1}>{step[language][0]}</h2>
         <p>{step[language][1]}</p>
-        {step.id === 'runs' && <p>{mode === 'static'
-          ? (de ? 'Statische Demo: keine Verbindung zu eingereichten Läufen. Für eigene Ergebnisse ist die aufgezeichnete Wiedergabe erforderlich.' : 'Static demo: separate from submitted runs. Recorded playback must be configured to view your own results.')
-          : (de ? 'Aufgezeichneter Modus: Daten stammen aus dem ausgewählten Datenbanklauf.' : 'Recorded mode: data comes from the selected database run.')}</p>}
+        {step.id === 'runs' && <p>{de ? 'Aufgezeichneter Modus: Daten stammen aus dem ausgewählten Datenbanklauf.' : 'Recorded mode: data comes from the selected database run.'}</p>}
         {!target && <p role="status">{de ? 'Dieser Bereich ist noch nicht verfügbar. Du kannst weitergehen oder zurückkehren, sobald die Daten bereit sind.' : 'This area is not available yet. Continue freely or return when its data is ready.'}</p>}
         <div className="sim-tutorial-actions">
           <button type="button" onClick={close}>{de ? 'Schließen (Sitzung)' : 'Close for session'}</button>

@@ -449,31 +449,3 @@ test('an external baseline with incompatible initial identities stays unavailabl
   } finally { await browser.close() }
 })
 
-test('static demo keeps its start-mode limitation and explains submitted-result configuration', { skip: !process.env.SIMENV_STATIC_WEB_URL }, async () => {
-  const browser = await chromium.launch({ headless: true })
-  try {
-    const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } })
-    await page.route('**/api/simulations', route => route.fulfill({ status: 202, json: {
-      id: 'external-job', status: 'completed', label: 'Workshop', error: null,
-      progress: { scenario_id: 1, step: 365, scenario_total_steps: 365, completed_steps: 365, total_steps: 365, percent_complete: 100 },
-    } }))
-    await dismissInitialTutorial(page)
-    await page.goto(process.env.SIMENV_STATIC_WEB_URL); await pause(page)
-    const components = page.getByRole('combobox', { name: 'Inspect component' })
-    assert.equal(await components.locator('option').count(), 16)
-    assert.equal(await components.locator('option[value="santos_port"], option[value="paranagua_port"]').count(), 2)
-    const displayed = await oceanRendererState(page)
-    assert.equal(displayed.markerCount, 16)
-    assert.equal(displayed.edgeCount, 16)
-    assert.equal(displayed.exportPorts, 2)
-    assert.deepEqual(displayed.endpoints, [-24, -46.3, 51.95, 4.14])
-    assert.equal(displayed.oceanLabel, 'Port of Santos → Port of Rotterdam')
-    assert.deepEqual(displayed.port, { intensity: null, color: '#8793A3' })
-    assert.equal(await page.getByRole('combobox', { name: 'Reference condition' }).inputValue(), 'start')
-    assert.match(await page.getByRole('region', { name: 'Reference comparison' }).innerText(), /cannot reveal disturbances already present/)
-    await page.getByRole('button', { name: 'Run simulation', exact: true }).click()
-    await page.getByRole('button', { name: 'View results', exact: true }).click()
-    await page.getByRole('alert').filter({ hasText: 'requires recorded playback' }).waitFor()
-    assert.equal(await page.getByRole('combobox', { name: 'Recorded run', exact: true }).inputValue(), 'demo')
-  } finally { await browser.close() }
-})

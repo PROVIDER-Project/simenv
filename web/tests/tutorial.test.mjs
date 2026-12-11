@@ -247,20 +247,6 @@ test('step entry reveals collapsed panels once, nested scrolling tracks highligh
   } finally { await browser.close() }
 })
 
-test('static mode explains its separation from submitted results', { skip: !process.env.SIMENV_STATIC_WEB_URL }, async () => {
-  const browser = await chromium.launch({ headless: true })
-  try {
-    const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } })
-    await page.goto(process.env.SIMENV_STATIC_WEB_URL)
-    const tour = page.getByRole('region', { name: 'Interactive tutorial' })
-    await tour.waitFor()
-    await moveTo(tour, 'runs')
-    assert.match(await tour.innerText(), /Static demo: separate from submitted runs/)
-    await tour.getByRole('button', { name: 'Deutsch', exact: true }).click()
-    assert.match(await tour.innerText(), /Statische Demo: keine Verbindung/)
-  } finally { await browser.close() }
-})
-
 async function assertPointerReachable(locator) {
   await locator.page().waitForFunction(element => {
     const r = element.getBoundingClientRect()

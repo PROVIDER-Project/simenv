@@ -452,21 +452,27 @@ export function buildRosterSidecar(config: ScenarioConfig): string {
   return `${GENERATED_ROSTER_HEADER}${roster.trimEnd()}\n`
 }
 
+// Chips render in a monospace font. Fixed-width values keep each chip's width,
+// and so the summary's wrapping, unchanged while sliders move; the widths follow
+// the slider ranges (loss 5–90 %, days up to 365, gas price up to 400 %).
+const digits = (value: number, width: number) => String(value).padStart(width, '\u2007')
+const toggle = (enabled: boolean) => (enabled ? 'on\u2007' : 'off')
+
 export function cascadeSummary(config: ScenarioConfig): string[] {
   if (config.cascadeId === 'soy_crisis_cascade') {
     return [
-      `Drought ${config.soy.droughtLossPct}% for ${config.soy.droughtDurationDays}d`,
-      `Port congestion ${config.soy.portCongestionEnabled ? 'on' : 'off'}`,
-      `Argentina fallback ${config.soy.argentinaSupplyEnabled ? 'on' : 'off'}`,
-      `US emergency supply ${config.soy.usEmergencyEnabled ? 'on' : 'off'}`,
+      `Drought ${digits(config.soy.droughtLossPct, 2)}% for ${digits(config.soy.droughtDurationDays, 3)}d`,
+      `Port congestion ${toggle(config.soy.portCongestionEnabled)}`,
+      `Argentina fallback ${toggle(config.soy.argentinaSupplyEnabled)}`,
+      `US emergency supply ${toggle(config.soy.usEmergencyEnabled)}`,
     ]
   }
 
   return [
-    `Gas price +${config.energy.gasPriceIncreasePct}% for ${config.energy.gasPriceDurationDays}d`,
-    `Ammonia halt ${config.energy.ammoniaHaltEnabled ? 'on' : 'off'}`,
-    `Oil mill slowdown ${config.energy.oilMillSlowdownEnabled ? 'on' : 'off'}`,
-    `Strategic reserves ${config.energy.reserveReleaseEnabled ? 'on' : 'off'}`,
+    `Gas price +${digits(config.energy.gasPriceIncreasePct, 3)}% for ${digits(config.energy.gasPriceDurationDays, 3)}d`,
+    `Ammonia halt ${toggle(config.energy.ammoniaHaltEnabled)}`,
+    `Oil mill slowdown ${toggle(config.energy.oilMillSlowdownEnabled)}`,
+    `Strategic reserves ${toggle(config.energy.reserveReleaseEnabled)}`,
   ]
 }
 

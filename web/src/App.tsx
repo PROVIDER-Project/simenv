@@ -43,7 +43,6 @@ export default function App({ source }: { source: PlaybackSource }) {
   useEffect(() => () => opening.current?.abort(), [])
 
   const viewResults = useCallback(async (runId: string): Promise<void> => {
-    if (source.mode === 'static') throw new Error('Viewing submitted results requires recorded playback. Configure VITE_PLAYBACK_API_BASE_URL; the displayed static demo is separate from your submitted run.')
     opening.current?.abort()
     const controller = new AbortController()
     opening.current = controller
@@ -101,7 +100,7 @@ export default function App({ source }: { source: PlaybackSource }) {
     return () => controller.abort()
   }, [source, refresh, offset])
 
-  return <Tutorial mode={source.mode} layoutReady={initialLayoutReady || (!loading && !selected)}>{restartNode => <main className="sim-app" style={designVars as CSSProperties}>
+  return <Tutorial layoutReady={initialLayoutReady || (!loading && !selected)}>{restartNode => <main className="sim-app" style={designVars as CSSProperties}>
     <header className="sim-frame-heading"><p className="sim-frame-eyebrow">PROVIDER · SIMENV / GEOGRAPHY</p>
       <h1>World supply network</h1><p className="sim-frame-subtitle">Recorded supply-chain playback</p>{restartNode}</header>
     <div className="sim-playback-sidebar">
@@ -124,7 +123,7 @@ export default function App({ source }: { source: PlaybackSource }) {
 }
 
 function SelectedPlayback({ source, run, scenario, runs, impactSlot, onLayoutReady, indicatorsPreference, onIndicatorsPreference, speed, onSpeed }: { source: PlaybackSource; run: string; scenario: number; runs: RunSummary[]; impactSlot: HTMLElement | null; onLayoutReady: () => void; indicatorsPreference: boolean | null; onIndicatorsPreference: (expanded: boolean) => void; speed: number; onSpeed: (speed: number) => void }) {
-  const [referenceChoice, setReferenceChoice] = useState(source.mode === 'static' ? 'start' : 'auto')
+  const [referenceChoice, setReferenceChoice] = useState('auto')
   const automatic = referenceChoice === 'auto'
   const preparation = useAutomaticReference(source, run, scenario, automatic)
   const playback = usePlayback(source, run, scenario, automatic ? preparation.reference ?? null : referenceChoice, speed)

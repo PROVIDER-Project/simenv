@@ -2,7 +2,6 @@
 // Run against Vite configured for the playback-fixtures origin (see docs/playback.md).
 import { chromium } from 'playwright'
 import { origin, webUrl, run, scene, page as framePage } from './playback-fixtures.mjs'
-import { aimAtMarker } from './globe-browser-utils.mjs'
 
 const browser = await chromium.launch({ headless: true })
 try {
@@ -48,27 +47,4 @@ try {
   await page.getByRole('button', { name: 'Show disturbance impact' }).click()
   await page.setViewportSize({ width: 390, height: 844 })
   await page.screenshot({ path: '../docs/status-mobile.png', fullPage: true })
-  if (process.env.SIMENV_STATIC_WEB_URL) {
-    const demo = await browser.newPage({ viewport: { width: 1440, height: 1000 }, deviceScaleFactor: 1 })
-    await demo.goto(process.env.SIMENV_STATIC_WEB_URL)
-    await demo.getByRole('button', { name: 'Pause', exact: true }).click()
-    await demo.getByRole('slider', { name: 'Simulation step' }).fill('150')
-    await demo.waitForFunction(() => document.querySelector('[aria-label="Simulation step"]')?.value === '150')
-    await demo.getByRole('button', { name: 'Hide', exact: true }).click()
-    await demo.screenshot({ path: '../docs/status-static-network.png' })
-    await demo.getByRole('button', { name: 'Hide disturbance impact' }).click()
-    await demo.screenshot({ path: '../docs/status-static-network-collapsed.png' })
-    await demo.getByRole('button', { name: 'Show disturbance impact' }).click()
-    // The reader chooses this scroll position before selecting another label.
-    await demo.locator('.sim-playback-sidebar').evaluate(sidebar => {
-      sidebar.scrollTop += sidebar.querySelector('[aria-label="Component status"]').getBoundingClientRect().top - sidebar.getBoundingClientRect().top - 12
-    })
-    await aimAtMarker(demo, 'argentina_farms')
-    await demo.screenshot({ path: '../docs/status-label-selection-before.png' })
-    await demo.getByRole('button', { name: 'Select Argentina soy farms', exact: true }).click()
-    await demo.waitForFunction(() => document.querySelector('[aria-label="Component status"] select')?.value === 'argentina_farms')
-    await demo.getByRole('region', { name: 'Component status' }).getByRole('heading', { name: /Argentina soy farms/ }).waitFor()
-    await demo.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
-    await demo.screenshot({ path: '../docs/status-map-selection.png' })
-  }
 } finally { await browser.close() }

@@ -326,14 +326,15 @@ Each job has independent inputs and outputs, and never changes the bundled
 working CSV. The output registry uses the same ID returned by the API, and
 each job is also recorded in PostgreSQL under that ID.
 
-To export a job to the web bundle, pass its ID and its own PDL copy. A job runs
+To export a job to JSON for offline analysis, pass its ID and its own PDL copy. A job runs
 the PDL and roster it was submitted with, and the exporter refuses either file
 if its hash does not match the run's. The job's roster copy sits beside its PDL
 copy, so pointing `--pdl` at the job's input folder picks up both:
 
 ```bash
 python -m provider_simenv.export_bundle --run <id> \
-  --pdl <data-root>/jobs/<id>/input/scenario.pdl.yaml --scenario 1
+  --pdl <data-root>/jobs/<id>/input/scenario.pdl.yaml --scenario 1 \
+  --output exports/<id>.json
 ```
 
 To read the job's CSV files instead of PostgreSQL:
@@ -341,7 +342,8 @@ To read the job's CSV files instead of PostgreSQL:
 ```bash
 python -m provider_simenv.export_bundle --source csv \
   --input <data-root>/jobs/<id>/output/<id> \
-  --pdl <data-root>/jobs/<id>/input/scenario.pdl.yaml --scenario 1
+  --pdl <data-root>/jobs/<id>/input/scenario.pdl.yaml --scenario 1 \
+  --output exports/<id>.json
 ```
 
 For Compose, first copy the job directory from the container and use
