@@ -1931,7 +1931,7 @@ wheels = [
 [[package]]
 name = "provider-agents"
 version = "0.1.0"
-source = { git = "https://github.com/PROVIDER-Project/provider-agents.git?rev=main#b6118adb68d4dc5ebde2725a35d3eba80338740e" }
+source = { git = "https://github.com/PROVIDER-Project/provider-agents.git?rev=617e3146d5d5792c8493de4f6dbeb06842da6b69#617e3146d5d5792c8493de4f6dbeb06842da6b69" }
 dependencies = [
     { name = "numpy", version = "2.2.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.11'" },
     { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version == '3.11.*'" },
@@ -1977,7 +1977,7 @@ requires-dist = [
     { name = "httpx", marker = "extra == 'dev'", specifier = ">=0.27" },
     { name = "jsonschema", marker = "extra == 'dev'", specifier = ">=4" },
     { name = "melodie", specifier = ">=0.6.0" },
-    { name = "provider-agents", git = "https://github.com/PROVIDER-Project/provider-agents.git?rev=main" },
+    { name = "provider-agents", git = "https://github.com/PROVIDER-Project/provider-agents.git?rev=617e3146d5d5792c8493de4f6dbeb06842da6b69" },
     { name = "provider-simenv", extras = ["api"], marker = "extra == 'dev'" },
     { name = "provider-simenv", extras = ["db"], marker = "extra == 'dev'" },
     { name = "psycopg2-binary", marker = "extra == 'db'", specifier = ">=2.9.0" },

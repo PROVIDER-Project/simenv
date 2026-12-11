@@ -89,7 +89,7 @@ disables operating-cost exposure. Missing `economics` is supported.
 | `throughput_capacity` | processor/feed manufacturer | Input tonnes/step **per agent**; null (default) or finite nonnegative |
 | `conversion_ratio` | processor/feed manufacturer | Output/input tonnes; finite strictly positive |
 | `storage_capacity` | wholesaler | Current same-tick handling cap in tonnes, not persistent inventory |
-| `transit_steps` | land/sea transport | Nonnegative integer; descriptive only, no delay is implemented |
+| `transit_steps` | land/sea transport | Nonnegative integer; on sea lanes, periods the lane holds cargo before passing it on (order mode only). Default 17; set 0 to turn a sea lane's delay off. On land lanes it is recorded but does not delay |
 
 Consumer costs/shares are configurable state but do not create consumer demand
 or a financial ledger. Current consumer behavior is feed sharing and operational
@@ -197,9 +197,16 @@ source component; derived sea agents remain recorded without separate map nodes.
 See [playback rules](playback.md#connections-and-workshop-results).
 
 Route weights remain fixed rather than reallocating exports dynamically around
-a congested port. There is no shipment queue, waiting-time model or carried
-backlog, and `transit_steps` adds no delay. Capacity impairment, utilization and
-realized throughput loss must be interpreted separately. Historical runs cannot
+a congested port. There is no port queue, waiting-time model or carried
+backlog. Sea lanes delay arrivals by `transit_steps` (order mode, #86). The
+topology turns the agents' delay on for sea lanes only (`transit_delay`, not a
+sidecar parameter) and fills the opening slots from the unshocked warm-up, so
+a shock on tick 0 reaches buyers only after the transit time. Each buyer
+sees what is on its way to it through a source as `incoming` on that source's
+record: a lane's cargo at sea, passed on by ports and split between buyers by
+their orders like `spare`. Buyers do not use it when ordering yet (#88).
+Capacity impairment, utilization and realized throughput loss must be
+interpreted separately. Historical runs cannot
 gain measurements they never recorded: execute a new run for local port data;
 re-exporting does not backfill it or regenerate the committed default demo.
 
@@ -207,8 +214,12 @@ re-exporting does not backfill it or regenerate the committed default demo.
 
 - No persistent inventory, purchase/sale settlement, energy quantity bottleneck,
   endogenous consumer demand or market clearing. Quotes are not transaction prices.
-- No shipment queue: `transit_steps` does not delay arrivals. The DAG still
-  propagates material through several stages in one tick.
+- No port queue or waiting time. Sea lanes delay arrivals by `transit_steps`,
+  but within a tick the DAG still propagates material through several stages.
+- The warm-up runs on the take rules and ignores processor capacity. A processor
+  cap below its warm-up baseline starts the run out of balance; with sea transit
+  the excess takes `transit_steps` ticks to clear and the processor stops
+  ordering meanwhile (pinned by the xfail test in `tests/test_spare_forwarding.py`).
 - A conversion ratio below one leaves coproduct/waste outside the modeled
   output. Soy-oil revenue and nutritional feed conversion are not modeled.
 - Current graph sharing restrictions prevent some double counting but are not a

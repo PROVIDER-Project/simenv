@@ -25,10 +25,10 @@ curl http://localhost:8000/health
 
 This Compose file contains only the API service. The image runs as a
 non-root user and installs third-party Python dependencies from `uv.lock`
-with frozen versions and package hash verification. `provider-agents` is
-excluded from that export and installed separately from the latest **main**,
-never from the lock's recorded commit. Compose disables build caching so each
-build fetches main again. Update the lock deliberately for other dependencies.
+with frozen versions and package hash verification. `provider-agents` is a
+Git dependency without a package hash, so it is excluded from that export and
+installed from the commit pinned in `pyproject.toml`. Update the lock
+deliberately.
 
 The agents repository is public: builds need no GitHub token or build secret.
 Git and CA certificates are installed in the Python images for the HTTPS clone.

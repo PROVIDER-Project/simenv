@@ -244,7 +244,12 @@ SEA_FREIGHT_ATTR: str = "fixed_costs_transport_sea"
 _SEA_TRANSPORT = {
     "scenario_attrs": {"fixed_costs": SEA_FREIGHT_ATTR,
                        "margin_transport": "margin_transport"},
-    "attrs":          {"capacity": SEA_CAPACITY, "transit_steps": 60},   # ~2-month Atlantic crossing
+    # Rotterdam-Santos ~17 days (SeaRates 2024). Placeholder for the other
+    # crossings (Paranaguá, Argentina, US Gulf) until sourced.
+    # transit_delay opts in to the agents' transit pipeline (provider-agents
+    # PR 8); without it transit_steps stays descriptive.
+    "attrs":          {"capacity": SEA_CAPACITY, "transit_steps": 17,
+                       "transit_delay": True},
 }
 
 
