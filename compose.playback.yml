@@ -17,7 +17,6 @@ services:
     build:
       context: .
       dockerfile: Dockerfile.api
-      no_cache: true
     ports:
       - "${SIMENV_API_PORT:-8000}:8000"
     environment:
@@ -36,7 +35,6 @@ services:
     build:
       context: .
       dockerfile: Dockerfile.playback
-      no_cache: true
     ports:
       - "${SIMENV_PLAYBACK_PORT:-8001}:8000"
     environment:

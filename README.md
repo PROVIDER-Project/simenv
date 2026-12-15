@@ -225,10 +225,17 @@ The runtime dependency is pinned to one provider-agents commit in
 `pyproject.toml` and `uv.lock`. simenv needs that revision: older agent
 revisions, including the agents' `main` before it contains the pinned commit,
 lack state that simenv sets and fail during model setup. Install it only
-through simenv's declared dependency. For uv installations, run
-`uv sync --locked --extra dev` (or select the extras you need). For pip, run
-`pip install .` (or `pip install '.[dev]'`) again after the pin changes; do not
-install provider-agents from a branch by hand.
+through simenv's declared dependency; do not install provider-agents from a
+branch by hand.
+
+- uv: `uv sync --locked --extra dev` (or the extras you need) installs the
+  pinned commit and replaces an older one. It does not install simenv itself,
+  because `pyproject.toml` has no build system; run
+  `uv pip install --no-deps -e .` once before `python -m provider_simenv...`.
+- pip: every agent commit reports version 0.1.0, so `pip install .` keeps an
+  older agent commit that is already installed. After a pin change, run
+  `pip uninstall -y provider-agents` and then `pip install -e '.[dev]'` (or
+  the extras you need), or start from a new virtual environment.
 
 To move to a newer agent revision, change the commit in `pyproject.toml`,
 run `uv lock` and the tests, and commit both files together.
@@ -262,8 +269,9 @@ setup starts with:
 docker compose -f compose.api.yml up --build -d
 ```
 
-All Python-service Compose builds disable the build cache so each build installs
-current agent main. Direct `docker build` commands must likewise use `--no-cache`.
+The Python-service images install the provider-agents commit pinned in
+`pyproject.toml`. A pin change alters `pyproject.toml`, so the next build
+reinstalls the agents; `--no-cache` is not needed.
 No GitHub token or build secret is required.
 API jobs record to PostgreSQL: the API container needs
 `PROVIDER_SIMENV_POSTGRES_URL` set to a reachable database.
@@ -356,7 +364,7 @@ The simulation can also be run in a docker container.
 First, build the container. In the repo root run
 
 ```bash
-docker build --no-cache -t provider-simenv .
+docker build -t provider-simenv .
 ```
 
 Then you can run the simulation in the container with

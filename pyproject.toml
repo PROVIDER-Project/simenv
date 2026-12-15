@@ -7,7 +7,7 @@ requires-python = ">=3.10"
 dependencies = [
     "Melodie>=0.6.0",
     "pyyaml",
-    "provider-agents @ git+https://github.com/PROVIDER-Project/provider-agents.git@617e3146d5d5792c8493de4f6dbeb06842da6b69",
+    "provider-agents @ git+https://github.com/PROVIDER-Project/provider-agents.git@2f8f159acd9b87b243d2311ae2e6079f8d1a359b",
 ]
 
 [project.optional-dependencies]
