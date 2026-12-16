@@ -198,6 +198,7 @@ class SupplyChainModel(Model):
         for name in self._execution_order:
             getattr(self, name).method_foreach('step', ())
         self._warming = False
+        pipelines = self._opening_pipelines()
         for source, buyer, quantity, product in self._links.values():
             self._baseline.setdefault(id(buyer), []).append((source, quantity))
             self._orders.setdefault(id(source), []).append(
@@ -210,8 +211,37 @@ class SupplyChainModel(Model):
             links = self._baseline.get(id(agent))
             if links:
                 agent.seed_orders(links)
+        for agent, slots in pipelines:
+            agent.in_transit = slots
         self._deliveries = {}
         self._links = {}
+
+    def _opening_pipelines(self) -> list:
+        """The opening transit slots of every transport that delays, from the
+        warm-up: what its buyers took, at what it paid for its own load. Tick-0
+        shocks therefore reach the buyers only after the transit time."""
+        from .agents import Transport
+        pipelines = []
+        for agent_list in self._all_agent_lists():
+            for agent in agent_list.agents:
+                if not (isinstance(agent, Transport) and agent.transit_delay
+                        and agent.transit_steps > 0):
+                    continue
+                loads = [(source.unit_price, quantity)
+                         for source, buyer, quantity, _ in self._links.values()
+                         if buyer is agent]
+                loaded = sum(quantity for _, quantity in loads)
+                if loaded <= 0:
+                    continue  # the agent seeds itself from its first step
+                price = sum(p * quantity for p, quantity in loads) / loaded
+                ordered = sum(quantity
+                              for source, _, quantity, _ in self._links.values()
+                              if source is agent)
+                pipelines.append((agent, [
+                    {"quantity": ordered, "value": ordered * price}
+                    for _ in range(agent.transit_steps)
+                ]))
+        return pipelines
 
 
     def _collect_snapshot(self) -> dict:
@@ -335,19 +365,27 @@ class SupplyChainModel(Model):
         return link[3] if link else None
 
     def spare_for(self, source, buyer) -> float:
-        """The part of `source`'s spare this tick that falls to `buyer`, split by what
-        each buyer ordered from it, equally when nobody ordered."""
-        spare = getattr(source, "_spare", 0.0)
-        if spare <= 0:
+        """The part of `source`'s spare this tick that falls to `buyer`."""
+        return self._share_for(getattr(source, "_spare", 0.0), source, buyer)
+
+    def incoming_for(self, source, buyer) -> float:
+        """The part of what is on its way through `source` this tick that falls to
+        `buyer`."""
+        return self._share_for(getattr(source, "_incoming", 0.0), source, buyer)
+
+    def _share_for(self, amount, source, buyer) -> float:
+        """Split `amount` by what each buyer ordered from `source`, equally when
+        nobody ordered."""
+        if amount <= 0:
             return 0.0
         orders = [(other, quantity) for other, quantity in self.orders_for(source) or []
                   if other.active]
         total = sum(quantity for _, quantity in orders)
         if total > 0:
             ordered = sum(quantity for other, quantity in orders if other is buyer)
-            return spare * ordered / total
+            return amount * ordered / total
         buyers = {id(other) for other, _ in orders}
-        return spare / len(buyers) if id(buyer) in buyers else 0.0
+        return amount / len(buyers) if id(buyer) in buyers else 0.0
 
     def place_order(
         self, buyer, source, quantity: float, product: str | None = None,

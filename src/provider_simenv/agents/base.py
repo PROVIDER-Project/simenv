@@ -72,6 +72,7 @@ class SupplyChainAgent(Agent):
         self._step_sources = {}
         self._step_buyers = {}
         self._spare = 0.0
+        self._incoming = 0.0
         self.orders_placed = 0.0
         if self._implementation.requires_observations(data["state"]):
             data, sources = self._step_context()
@@ -89,7 +90,8 @@ class SupplyChainAgent(Agent):
                     f"expected {self.product!r}, got {entry.get('product')!r}",
                 )
         for name, value in result.items():
-            if name not in ("upstream_updates", "received", "deliveries", "orders", "spare"):
+            if name not in ("upstream_updates", "received", "deliveries", "orders", "spare",
+                            "incoming"):
                 setattr(self, name, value)
         for entry in result.get("received", []):
             self.model.book_delivery((sources or {})[entry["key"]], entry["quantity"], self)
@@ -102,6 +104,7 @@ class SupplyChainAgent(Agent):
                 )
             self._spare = result.get("spare", max(0.0, self.quantity_available - sum(
                 entry["quantity"] for entry in result["deliveries"])))
+            self._incoming = result.get("incoming", 0.0)
         for entry in result.get("orders", []):
             self.model.place_order(
                 self, (sources or {})[entry["key"]],
@@ -129,6 +132,9 @@ class SupplyChainAgent(Agent):
                 "delivered": self.model.delivered(source, self),
                 "spare": self.model.spare_for(source, self),
             }
+            incoming = self.model.incoming_for(source, self)
+            if incoming > 0:
+                record["incoming"] = incoming
             if hasattr(source, "base_yield"):
                 record["base_yield"] = source.base_yield
             product = self.model.delivered_product(source, self)

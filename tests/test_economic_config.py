@@ -90,6 +90,16 @@ def test_transport_margin_survives_multiple_steps(tmp_path, monkeypatch, target)
     {"orchards": {"bindings": {"fertilizer": ["fertilizer_supply", "supply"]}}},
     {"santos_port": {"bindings": {"energy": ["gas_supply", "supply"]}}},
     {"eu_oil_mills": {"parameters": {"conversion_ratio": 0.}}},
+    {"sea_transport_santos_port__rotterdam_port":
+        {"parameters": {"transit_steps": True}}},
+    {"sea_transport_santos_port__rotterdam_port":
+        {"parameters": {"transit_steps": 2.5}}},
+    {"sea_transport_santos_port__rotterdam_port":
+        {"parameters": {"transit_steps": -1}}},
+    # transit_delay is a topology setting, not a sidecar parameter.
+    {"sea_transport_santos_port__rotterdam_port":
+        {"parameters": {"transit_delay": False}}},
+    {"santos_port": {"parameters": {"transit_delay": True}}},
 ])
 def test_invalid_economics_fails_before_setup(tmp_path, economics):
     pdl = configured_pdl(tmp_path, economics)

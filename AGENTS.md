@@ -97,6 +97,31 @@ Inspect test output for skips as well as failures. Record unavailable services
 or dependencies and unexecuted checks in the PR; do not describe skipped or
 blocked checks as passing. After fixes, rerun affected checks before pushing.
 
+## Changes that depend on an unmerged provider-agents branch
+
+simenv installs provider-agents from its `main` branch. Some simenv changes need
+agent changes that are still on a provider-agents branch. The PR description
+then links that provider-agents PR, for example
+`Needs PROVIDER-Project/provider-agents#7`, and says to merge it first.
+
+When reviewing or testing such a branch, do not test against agent `main`: it
+lacks the linked changes, and failures caused only by that are not findings.
+Install the linked agents branch over the `main` install instead, after
+installing simenv as above:
+
+```bash
+git clone https://github.com/PROVIDER-Project/provider-agents.git ../provider-agents
+git -C ../provider-agents fetch origin
+git -C ../provider-agents checkout <agents-branch>
+pip install --no-deps -e ../provider-agents
+python -m pytest tests
+```
+
+Skip the clone if `../provider-agents` exists. Run the tests with the
+environment's `python`; `uv sync` or `uv run` reinstalls agent `main`. Keep this
+override local and leave the committed dependency on `main`. Once the agents PR
+is merged, a normal install from `main` has the changes.
+
 ## Documentation review required for every PR
 
 Check `README.md`, `web/README.md`, and the relevant files in `docs/` against the
