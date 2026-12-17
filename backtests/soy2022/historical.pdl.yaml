@@ -1,0 +1,268 @@
+pdl_version: "1.1"
+
+scenario:
+  id: soy_drought_2022_v1
+  name: "Brazil 2021–22 drought backtest v1"
+  sector: agriculture
+  criticality: high
+  description: "Simulation der Auswirkungen einer Soja-Lieferkettenunterbrechung auf die europäische Futtermittel- und Fleischproduktion"
+
+entities:
+  # Produktion
+  - id: brazil_farms
+    type: region
+    name: "Sojaanbau Brasilien"
+    sector: agriculture
+    location: Brazil
+    vulnerability: 0.6
+
+  - id: argentina_farms
+    type: region
+    name: "Sojaanbau Argentinien"
+    sector: agriculture
+    location: Argentina
+    vulnerability: 0.5
+
+  - id: us_farms
+    type: region
+    name: "Sojaanbau USA"
+    sector: agriculture
+    location: United States
+    vulnerability: 0.3
+
+  # Logistik-Infrastruktur
+  - id: santos_port
+    type: infrastructure
+    name: "Hafen Santos"
+    sector: logistics
+    location: Brazil
+    vulnerability: 0.7
+
+  - id: paranagua_port
+    type: infrastructure
+    name: "Hafen Paranaguá"
+    sector: logistics
+    location: Brazil
+    vulnerability: 0.65
+
+  - id: rotterdam_port
+    type: infrastructure
+    name: "Hafen Rotterdam"
+    sector: logistics
+    location: Netherlands
+    vulnerability: 0.3
+
+  - id: hamburg_port
+    type: infrastructure
+    name: "Hafen Hamburg"
+    sector: logistics
+    location: Germany
+    vulnerability: 0.3
+
+  # Verarbeitung
+  - id: eu_oil_mills
+    type: manufacturer
+    name: "EU Ölmühlen"
+    sector: processing
+    location: EU
+    vulnerability: 0.5
+
+  - id: feed_mills
+    type: manufacturer
+    name: "Futtermittelhersteller"
+    sector: processing
+    location: EU
+    vulnerability: 0.6
+
+  # Endverbraucher
+  - id: poultry_farms
+    type: manufacturer
+    name: "Geflügelbetriebe"
+    sector: agriculture
+    location: EU
+    vulnerability: 0.8
+
+  - id: pig_farms
+    type: manufacturer
+    name: "Schweinebetriebe"
+    sector: agriculture
+    location: EU
+    vulnerability: 0.75
+
+  - id: dairy_farms
+    type: manufacturer
+    name: "Milchwirtschaft"
+    sector: agriculture
+    location: EU
+    vulnerability: 0.6
+
+  # Lebensmitteleinzelhandel und Verbraucher
+  - id: food_retail
+    type: service
+    name: "Lebensmitteleinzelhandel"
+    sector: retail
+    location: EU
+    vulnerability: 0.4
+
+  - id: consumers
+    type: region
+    name: "Verbraucher"
+    sector: society
+    location: EU
+    vulnerability: 0.5
+
+  # Resilienz-Mechanismen
+  - id: alternative_protein_sources
+    type: commodity
+    name: "Alternative Proteinquellen (Raps, Sonnenblume, Erbsen)"
+    sector: agriculture
+    location: EU
+    vulnerability: 0.35
+    substitution_potential: 0.2
+    note: "Rapsschrot, Sonnenblumenschrot und Erbsenprotein als Sojaschrot-Substitute"
+
+  - id: soy_oil_market
+    type: commodity
+    name: "Sojaöl-Markt (Nebenprodukt Ölmühlen)"
+    sector: food
+    vulnerability: 0.5
+    note: "~20% Öl, ~80% Schrot bei Sojabohnenverarbeitung"
+
+  - id: us_gulf_ports
+    type: infrastructure
+    name: "US-Golfhäfen (New Orleans, Houston)"
+    sector: logistics
+    location: United States
+    vulnerability: 0.35
+
+  - id: strategic_feed_reserves
+    type: commodity
+    name: "Industrielle Futtermittel-Lagerbestände"
+    sector: agriculture
+    location: EU
+    vulnerability: 0.2
+    capacity: "30-45d Verbrauch"
+
+  # Abhängigkeiten
+  - id: gas_supply
+    type: commodity
+    name: "Erdgasversorgung"
+    sector: energy
+    vulnerability: 0.7
+
+  - id: fertilizer_supply
+    type: commodity
+    name: "Düngemittelversorgung"
+    sector: chemistry
+    vulnerability: 0.6
+
+supply_chains:
+  - id: soy_to_eu_main
+    name: "Soja-Hauptlieferkette Brasilien-EU"
+    stages:
+      - [brazil_farms, santos_port]
+      - [santos_port, rotterdam_port]
+      - [rotterdam_port, eu_oil_mills]
+      - [eu_oil_mills, feed_mills]
+      - [feed_mills, poultry_farms]
+      - [feed_mills, pig_farms]
+      - [feed_mills, dairy_farms]
+      - [eu_oil_mills, soy_oil_market]
+      - [poultry_farms, food_retail]
+      - [pig_farms, food_retail]
+      - [dairy_farms, food_retail]
+      - [food_retail, consumers]
+      - [alternative_protein_sources, feed_mills]
+      - [strategic_feed_reserves, feed_mills]
+    dependencies:
+      - from: eu_oil_mills
+        to: gas_supply
+        type: energy
+        criticality: high
+      - from: brazil_farms
+        to: fertilizer_supply
+        type: input
+        criticality: medium
+      - from: feed_mills
+        to: eu_oil_mills
+        type: input
+        criticality: high
+      - from: poultry_farms
+        to: feed_mills
+        type: input
+        criticality: high
+      - from: pig_farms
+        to: feed_mills
+        type: input
+        criticality: high
+      - from: dairy_farms
+        to: feed_mills
+        type: input
+        criticality: medium
+      - from: alternative_protein_sources
+        to: feed_mills
+        type: substitution
+        substitution_ref: sub_protein_replacement
+        criticality: medium
+      - from: strategic_feed_reserves
+        to: feed_mills
+        type: substitution
+        substitution_ref: sub_strategic_reserves
+        criticality: low
+
+  - id: soy_to_eu_secondary
+    name: "Soja-Nebenlieferkette Paranaguá"
+    stages:
+      - [brazil_farms, paranagua_port]
+      - [paranagua_port, hamburg_port]
+      - [hamburg_port, eu_oil_mills]
+
+  - id: soy_argentina_route
+    name: "Argentinien-Alternativroute"
+    stages:
+      - [argentina_farms, rotterdam_port]
+      - [rotterdam_port, eu_oil_mills]
+
+  - id: soy_us_emergency_route
+    name: "USA-Notfall-Lieferkette"
+    stages:
+      - [us_farms, us_gulf_ports]
+      - [us_gulf_ports, rotterdam_port]
+      - [rotterdam_port, eu_oil_mills]
+    dependencies:
+      - from: eu_oil_mills
+        to: us_farms
+        type: input
+        criticality: medium
+
+  # Feedback-Schleifen
+  - id: feedback_loops_chain
+    name: "Feedback-Schleifen (Rückkopplungseffekte)"
+    stages:
+      - [consumers, feed_mills]
+      - [poultry_farms, feed_mills]
+      - [pig_farms, feed_mills]
+    dependencies:
+      - from: feed_mills
+        to: poultry_farms
+        type: demand
+        criticality: medium
+        note: "Bestandsabbau reduziert Futternachfrage"
+      - from: feed_mills
+        to: consumers
+        type: demand
+        criticality: medium
+        note: "Fleischsubstitution reduziert Nachfrage"
+
+# The November–February rainfall deficit affects the 2022 crop-year flow.
+events:
+  - id: brazil_drought
+    name: "Brazilian soybean crop shortfall"
+    type: natural_disaster
+    trigger: {target: brazil_farms}
+    impact: {supply: "-9.3368%", duration: 365d}
+
+cascades:
+  - id: harvest_2022
+    timeline:
+      - {at: 731d, event: brazil_drought}

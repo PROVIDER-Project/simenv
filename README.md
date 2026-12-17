@@ -17,6 +17,12 @@ For contribution workflow and verification requirements, see the
 For dependency branches and the environment-migration change inventory, see
 [published source locations](docs/source-locations.md).
 
+### Historical soybean drought backtest
+
+The [2021/22 Brazil backtest](backtests/soy2022/README.md) compares European
+farm feed prices and quantity proxies with matched simulations. It includes
+the historical scenario, source inventory and offline reproduction commands.
+
 ### Recorded-run playback
 
 Run `docker compose -f compose.playback.yml up --build -d`, then open
