@@ -81,10 +81,12 @@ though not for the same farms or exact products.
 
 [prepare.py](prepare.py) contains exact query URLs and MDIC SHA-256 digests.
 It caches originals outside the checkout. Compare any revisions before replacing
-the snapshot. Use a fresh cache to request a new vintage.
+the snapshot. Use a fresh cache to request a new vintage. Run these commands
+from the repository root in the [backtest environment](README.md#interpretation-and-replication)
+with Python 3.12 and the project dependencies installed.
 
 ```bash
-pip install openpyxl==3.1.5 tifffile==2026.11.11 imagecodecs==2026.12.12
+pip install openpyxl==3.1.5 tifffile==2026.12.12 imagecodecs==2026.11.11
 scratch=$(mktemp -d)
 python -m backtests.soy2022.prepare "$scratch/raw" "$scratch/data"
 diff -r --exclude=annual.csv backtests/soy2022/data "$scratch/data"
